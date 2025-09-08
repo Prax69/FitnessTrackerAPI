@@ -1,0 +1,48 @@
+.activity-logs-container {
+  max-width: 800px;
+  margin: 40px auto;
+  padding: 20px;
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+}
+
+.activity-logs-container h3 {
+  margin-bottom: 20px;
+  font-size: 24px;
+  color: #333;
+  text-align: center;
+}
+
+.activity-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+.activity-table thead {
+  background-color: #007bff;
+  color: white;
+}
+
+.activity-table th,
+.activity-table td {
+  padding: 12px 15px;
+  border: 1px solid #ddd;
+  text-align: left;
+}
+
+.activity-table tbody tr:nth-child(even) {
+  background-color: #f9f9f9;
+}
+
+.activity-table tbody tr:hover {
+  background-color: #f1f7ff;
+}
+
+.no-logs {
+  text-align: center;
+  font-size: 16px;
+  color: #666;
+  padding: 20px 0;
+}

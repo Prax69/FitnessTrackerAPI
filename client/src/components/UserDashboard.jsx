@@ -1,0 +1,119 @@
+import { useParams } from "react-router-dom";
+import { useState } from "react";
+import Modal from "./Modal";
+import "./styles/UserDashboard.css";
+
+import { useUser } from "../hooks/useUser";
+import { useDashboardData } from "../hooks/useDashboardData";
+import { useWorkoutActions } from "../hooks/useWorkoutActions";
+
+const workoutFields = [
+    { key: "name", placeholder: "Workout Name", required: true },
+    { key: "duration", placeholder: "Duration (minutes)", type: "number", required: true },
+    { key: "caloriesBurned", placeholder: "Calories Burned", type: "number" },
+    { key: "description", placeholder: "Description" },
+    { key: "numberOfExercises", placeholder: "Number of Exercises", type: "number" },
+    { key: "dateAndTime", placeholder: "Date and Time", type: "datetime-local" },
+];
+
+function UserDashboard() {
+    const { userId } = useParams();
+    const user = useUser(userId);
+    const { dashboardData, fetchDashboard } = useDashboardData(userId);
+    const { addWorkout, deleteWorkout } = useWorkoutActions(userId, fetchDashboard);
+
+    const [showModal, setShowModal] = useState(false);
+    const [formData, setFormData] = useState({
+        workoutId: "",
+        name: "",
+        duration: "",
+        caloriesBurned: "",
+        description: "",
+        numberOfExercises: "",
+        dateAndTime: "",
+    });
+
+    const handleChange = (field, value) => {
+        setFormData((prev) => ({ ...prev, [field]: value }));
+    };
+
+    const handleSubmit = (e) => {
+        e.preventDefault();
+        addWorkout(formData, () => {
+            setShowModal(false);
+            setFormData({
+                workoutId: "",
+                name: "",
+                duration: "",
+                caloriesBurned: "",
+                description: "",
+                numberOfExercises: "",
+                dateAndTime: "",
+            });
+        });
+    };
+
+    if (!dashboardData) return <p>Loading...</p>;
+
+    return (
+        <div className="dashboard">
+            <h2 className="dashboard-title">📊 {user}'s Dashboard Overview</h2>
+
+            <div className="stats-container">
+                <div className="stat-card">
+                    <h3>Total Workouts</h3>
+                    <p>{dashboardData.totalExercises}</p>
+                </div>
+                <div className="stat-card">
+                    <h3>Calories Burned</h3>
+                    <p>{dashboardData.totalCalories}</p>
+                </div>
+                <div className="stat-card">
+                    <h3>Active Minutes</h3>
+                    <p>{dashboardData.totalActiveTime}</p>
+                </div>
+            </div>
+
+            <h3 className="section-title">Recent Workouts</h3>
+            <div className="workout-list">
+                {dashboardData.recentWorkouts.map((w, i) => (
+                    <div key={i} className="workout-item">
+                        <span>{w.name}</span>
+                        <span>
+                            {new Date(w.dateAndTime).toLocaleString("en-US", {
+                                weekday: "short",
+                                month: "short",
+                                day: "numeric",
+                                hour: "2-digit",
+                                minute: "2-digit",
+                                hour12: true,
+                            })}
+                        </span>
+                        <span className="workout-duration">{w.duration} mins</span>
+                        <button className="delete-btn" onClick={() => deleteWorkout(w.workoutId)}>
+                            Delete
+                        </button>
+                    </div>
+                ))}
+            </div>
+
+            <button className="add-btn" onClick={() => setShowModal(true)}>
+                ➕ Add New Workout
+            </button>
+
+            {showModal && (
+                <Modal
+                    isOpen={showModal}
+                    onClose={() => setShowModal(false)}
+                    title="Add New Workout"
+                    fields={workoutFields}
+                    formData={formData}
+                    onChange={handleChange}
+                    onSubmit={handleSubmit}
+                />
+            )}
+        </div>
+    );
+}
+
+export default UserDashboard;
