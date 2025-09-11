@@ -5,6 +5,8 @@ import com.amazonaws.services.dynamodbv2.datamodeling.DynamoDBMapper;
 import com.amazonaws.services.dynamodbv2.datamodeling.DynamoDBQueryExpression;
 import com.amazonaws.services.dynamodbv2.datamodeling.DynamoDBScanExpression;
 import com.amazonaws.services.dynamodbv2.datamodeling.PaginatedScanList;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Repository;
 
 import java.util.ArrayList;
@@ -13,6 +15,8 @@ import java.util.Optional;
 
 @Repository
 public class UserRepository {
+
+    Logger logger = LoggerFactory.getLogger(UserRepository.class);
 
     private final DynamoDBMapper dynamoDBMapper;
 
@@ -65,11 +69,15 @@ public class UserRepository {
     public User findByEmail(String email) {
         DynamoDBScanExpression scanExp = new DynamoDBScanExpression();
         PaginatedScanList<User> result = dynamoDBMapper.scan(User.class, scanExp);
+
+        logger.info("Scanning for user with email: " + email);
+
         for (User user : result) {
             if (user.getEmail().equals(email)) {
                 return user;
             }
         }
+        logger.info("No user found with email: " + email);
         return null;
     }
 }

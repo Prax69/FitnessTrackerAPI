@@ -40,6 +40,17 @@ public class DashboardServiceImpl implements DashboardService {
         return new ArrayList<>();
     }
 
+    private boolean isWorkoutToday(String dateAndTime, LocalDateTime now, DateTimeFormatter formatter) {
+        try {
+            LocalDateTime workoutTime = LocalDateTime.parse(dateAndTime, formatter);
+            return workoutTime.toLocalDate().isEqual(now.toLocalDate());
+        } catch (Exception e) {
+            // log & skip malformed date strings
+            logger.warn("Invalid workout date format: " + dateAndTime, e);
+            return false;
+        }
+    }
+
     public DashboardResponse getDashboardData(String userId, int limit) {
         List<WorkoutDTO> recentWorkouts = getRecentWorkouts(userId, limit);
 
@@ -66,10 +77,12 @@ public class DashboardServiceImpl implements DashboardService {
                 .toList();
 
         int totalCalories = pastWorkouts.stream()
+                .filter(workout -> isWorkoutToday(workout.getDateAndTime(), now, formatter))
                 .mapToInt(WorkoutDTO::getCaloriesBurned)
                 .sum();
 
         int totalActiveTime = pastWorkouts.stream()
+                .filter(workout -> isWorkoutToday(workout.getDateAndTime(), now, formatter))
                 .mapToInt(WorkoutDTO::getDuration)
                 .sum();
 

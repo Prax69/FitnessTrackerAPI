@@ -19,7 +19,7 @@ const workoutFields = [
 function UserDashboard() {
     const { userId } = useParams();
     const user = useUser(userId);
-    const { dashboardData, fetchDashboard } = useDashboardData(userId);
+    const { dashboardData, fetchDashboard, timeLeft } = useDashboardData(userId);
     const { addWorkout, deleteWorkout } = useWorkoutActions(userId, fetchDashboard);
 
     const [showModal, setShowModal] = useState(false);
@@ -65,11 +65,11 @@ function UserDashboard() {
                     <p>{dashboardData.totalExercises}</p>
                 </div>
                 <div className="stat-card">
-                    <h3>Calories Burned</h3>
+                    <h3>Calories Burned Today</h3>
                     <p>{dashboardData.totalCalories}</p>
                 </div>
                 <div className="stat-card">
-                    <h3>Active Minutes</h3>
+                    <h3>Active Minutes Today</h3>
                     <p>{dashboardData.totalActiveTime}</p>
                 </div>
             </div>
@@ -100,6 +100,9 @@ function UserDashboard() {
             <button className="add-btn" onClick={() => setShowModal(true)}>
                 ➕ Add New Workout
             </button>
+            <div className="refresh-timer">
+                🔄 Refreshing in {timeLeft} second{timeLeft !== 1 ? "s" : ""}
+            </div>
 
             {showModal && (
                 <Modal

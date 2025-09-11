@@ -1,8 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import axios from "axios";
 
 export const useDashboardData = (userId, intervalMs = 60000) => {
     const [dashboardData, setDashboardData] = useState(null);
+    const [timeLeft, setTimeLeft] = useState(intervalMs / 1000); 
+    const intervalRef = useRef(null);
+    const countdownRef = useRef(null);
+
 
     const fetchDashboard = () => {
         if (!userId) return;
@@ -13,10 +17,28 @@ export const useDashboardData = (userId, intervalMs = 60000) => {
     };
 
     useEffect(() => {
-        fetchDashboard();
-        const interval = setInterval(fetchDashboard, intervalMs);
-        return () => clearInterval(interval);
-    }, [userId]);
+        if (!userId) return;
 
-    return { dashboardData, fetchDashboard };
+
+        fetchDashboard();
+
+
+        setTimeLeft(intervalMs / 1000);
+
+        intervalRef.current = setInterval(() => {
+            fetchDashboard();
+            setTimeLeft(intervalMs / 1000);
+        }, intervalMs);
+
+        countdownRef.current = setInterval(() => {
+            setTimeLeft((prev) => (prev > 0 ? prev - 1 : 0));
+        }, 1000);
+
+        return () => {
+            clearInterval(intervalRef.current);
+            clearInterval(countdownRef.current);
+        };
+    }, [userId, intervalMs]);
+
+    return { dashboardData, fetchDashboard, timeLeft };
 };
