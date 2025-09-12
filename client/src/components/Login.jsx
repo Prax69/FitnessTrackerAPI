@@ -13,7 +13,7 @@ function Login() {
     const user = useSelector((state) => state.auth.user);
 
     if (user !== null) {
-        navigate(`/dashboard/${user.id}`);
+        navigate(`/dashboard/${user.userId}`);
     }
 
     const handleSubmit = (e) => {

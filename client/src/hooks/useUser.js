@@ -9,6 +9,7 @@ export const useUser = (userId) => {
 
         axios.get(`/api/users/${userId}`)
             .then((res) => setUser(res.data.username))
+            .then(() => console.log("Fetched user:", userId))
             .catch((err) => console.error("Error fetching user:", err));
     }, [userId]);
 

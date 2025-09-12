@@ -1,6 +1,5 @@
 package com.FitnessTracker.ServerSide.service;
 
-import com.FitnessTracker.ServerSide.entity.Workout;
 import com.FitnessTracker.ServerSide.response.DashboardResponse;
 import com.FitnessTracker.ServerSide.DTO.WorkoutDTO;
 import org.slf4j.Logger;
