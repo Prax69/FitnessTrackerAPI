@@ -32,4 +32,5 @@ public interface UserService {
 
     List<ActivityLogDTO> getActivityLogs(String userId);
 
+    List<WorkoutDTO> searchWorkouts(String userId, String searchKey);
 }

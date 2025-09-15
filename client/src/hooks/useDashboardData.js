@@ -19,9 +19,7 @@ export const useDashboardData = (userId, intervalMs = 60000) => {
     useEffect(() => {
         if (!userId) return;
 
-
         fetchDashboard();
-
 
         setTimeLeft(intervalMs / 1000);
 

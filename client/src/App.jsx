@@ -33,10 +33,7 @@ const router = createBrowserRouter([
           <Home />
         </ProtectedRoute>,
       },
-      // {
-      //   path: "user/:userId",
-      //   element: <UserDetails />,
-      // },
+
       {
         path: "dashboard/:userId",
         element:

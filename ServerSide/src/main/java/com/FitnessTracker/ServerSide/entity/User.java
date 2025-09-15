@@ -25,5 +25,4 @@ public class User {
     private String password;
     private List<Workout> workouts;
     private List<ActivityLog> activityLogs;
-
 }

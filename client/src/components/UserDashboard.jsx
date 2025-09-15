@@ -23,6 +23,8 @@ function UserDashboard() {
     const { addWorkout, deleteWorkout } = useWorkoutActions(userId, fetchDashboard);
 
     const [showModal, setShowModal] = useState(false);
+    const [confirmDeleteModal, setConfirmDeleteModal] = useState({ isOpen: false, workoutId: null });
+
     const [formData, setFormData] = useState({
         workoutId: "",
         name: "",
@@ -51,6 +53,15 @@ function UserDashboard() {
                 dateAndTime: "",
             });
         });
+    };
+
+    const handleDeleteClick = (workoutId) => {
+        setConfirmDeleteModal({ isOpen: true, workoutId });
+    };
+
+    const confirmDelete = () => {
+        deleteWorkout(confirmDeleteModal.workoutId);
+        setConfirmDeleteModal({ isOpen: false, workoutId: null });
     };
 
     if (!dashboardData) return <p>Loading...</p>;
@@ -90,7 +101,7 @@ function UserDashboard() {
                             })}
                         </span>
                         <span className="workout-duration">{w.duration} mins</span>
-                        <button className="delete-btn" onClick={() => deleteWorkout(w.workoutId)}>
+                        <button className="delete-btn" onClick={() => handleDeleteClick(w.workoutId)}>
                             Delete
                         </button>
                     </div>
@@ -114,6 +125,23 @@ function UserDashboard() {
                     onChange={handleChange}
                     onSubmit={handleSubmit}
                 />
+            )}
+
+            
+            {confirmDeleteModal.isOpen && (
+                <div className="confirmation-modal">
+                    <div className="confirmation-box">
+                        <h3>Are you sure you want to delete this workout?</h3>
+                        <div className="confirmation-actions">
+                            <button className="cancel-btn" onClick={() => setConfirmDeleteModal({ isOpen: false, workoutId: null })}>
+                                Cancel
+                            </button>
+                            <button className="confirm-btn" onClick={confirmDelete}>
+                                Yes, Delete
+                            </button>
+                        </div>
+                    </div>
+                </div>
             )}
         </div>
     );

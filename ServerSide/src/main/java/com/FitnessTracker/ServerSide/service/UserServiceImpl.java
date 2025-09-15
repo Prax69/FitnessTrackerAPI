@@ -10,6 +10,7 @@ import com.FitnessTracker.ServerSide.mapper.UniversalMapper;
 import com.FitnessTracker.ServerSide.repository.UserRepository;
 import com.FitnessTracker.ServerSide.entity.User;
 import com.FitnessTracker.ServerSide.repository.WorkoutRepository;
+import com.FitnessTracker.ServerSide.util.ObjectUtils;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,7 +23,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-
 
 @Service
 public class UserServiceImpl implements UserService {
@@ -41,7 +41,6 @@ public class UserServiceImpl implements UserService {
     @Autowired
     UniversalMapper mapper;
 
-
     @Override
     public UserDTO getUserById(Long userId) {
         logger.info("Fetching user with ID: " + userId);
@@ -50,7 +49,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public UserDTO createUser(User user) {
-        if (user.getUserId() == null) {
+        if (ObjectUtils.isNull(user.getUserId())) {
             logger.info("Creating new user with generated ID");
             user.setUserId(UUID.randomUUID().toString());
         }
@@ -58,13 +57,13 @@ public class UserServiceImpl implements UserService {
         List<User> existingUsers = userRepository.findAll();
         existingUsers.removeIf(u -> !u.getEmail().equals(user.getEmail()));
 
-        if (!existingUsers.isEmpty()) {
+        if (ObjectUtils.isNotNull(existingUsers) && !existingUsers.isEmpty()) {
             throw new RuntimeException("Email already exists!");
         }
 
         userRepository.save(user);
 
-        if (user.getWorkouts() != null) {
+        if (ObjectUtils.isNotNull(user.getWorkouts())) {
             logger.info("Saving associated workouts for user ID: " + user.getUserId());
             for (Workout workout : user.getWorkouts()) {
                 workout.setWorkoutId(UUID.randomUUID().toString());
@@ -101,13 +100,12 @@ public class UserServiceImpl implements UserService {
     public WorkoutDTO addWorkoutToUser(String userId, Workout workout) {
         logger.info("Adding workout to user ID: " + userId);
         User user = userRepository.findById(userId);
-        System.out.println(user);
 
         workout.setWorkoutId(UUID.randomUUID().toString());
         workout.setUserId(userId);
         workoutRepository.save(workout);
 
-        if (user.getWorkouts() == null) {
+        if (ObjectUtils.isNull(user.getWorkouts())) {
             user.setWorkouts(new ArrayList<>());
         }
         logger.info("Workout added with ID: " + workout.getWorkoutId());
@@ -125,33 +123,29 @@ public class UserServiceImpl implements UserService {
     public void deleteWorkout(String userId, String workoutId) {
         logger.info("Inside deleteWorkout in service");
         User user = userRepository.findById(userId);
-        logger.info("Fetched user with ID: " + user.getUserId());
-        if (user != null && user.getWorkouts() != null) {
+        if (ObjectUtils.isNotNull(user) && ObjectUtils.isNotNull(user.getWorkouts())) {
             Workout workoutToDelete = null;
             for (Workout workout : user.getWorkouts()) {
-                System.out.println("Checking workout ID: " + workout.getWorkoutId());
                 if (workout.getWorkoutId().equals(workoutId)) {
                     logger.info("Deleting workout with ID: " + workoutId + " for user ID: " + userId);
                     workoutToDelete = workout;
                     break;
                 }
             }
-            if (workoutToDelete != null) {
+            if (ObjectUtils.isNotNull(workoutToDelete)) {
                 user.getWorkouts().remove(workoutToDelete);
-//  logger.info("Workout removed from user's workout list");
                 userRepository.save(user);
                 eventPublisher.publishEvent(
                         new ActivityLogEvent(this, userId, "WORKOUT_DELETED",
                                 "Workout deleted: " +
                                         workoutToDelete.getName() +
                                         " (" + workoutToDelete.getDuration() +
-                                        " mins)"
-                        )
+                                        " mins)")
                 );
                 workoutRepository.delete(workoutToDelete);
-                return;
+            } else {
+                logger.info("Workout with ID: " + workoutId + " not found for user ID: " + userId);
             }
-            logger.info("Workout with ID: " + workoutId + " not found for user ID: " + userId);
         }
     }
 
@@ -159,16 +153,16 @@ public class UserServiceImpl implements UserService {
     public void deleteUser(String userId) {
         logger.info("Deleting user with ID: " + userId);
         User user = userRepository.findById(userId);
-        if (user != null) {
-
+        if (ObjectUtils.isNotNull(user)) {
             List<Workout> workouts = workoutRepository.findWorkoutByUserId(userId);
-            for (Workout workout : workouts) {
-                workoutRepository.delete(workout);
+            if (ObjectUtils.isNotNull(workouts)) {
+                for (Workout workout : workouts) {
+                    workoutRepository.delete(workout);
+                }
             }
             userRepository.delete(user);
         }
     }
-
 
     @Override
     public List<ActivityLogDTO> getActivityLogs(String userId) {
@@ -180,12 +174,16 @@ public class UserServiceImpl implements UserService {
             LocalDateTime dateB = LocalDateTime.parse(b.getDateTime(), formatter);
             return dateB.compareTo(dateA);
         });
-        for (ActivityLog log : activityLogs) {
-            logger.info("Activity Log for User with userId: " + userId + " -> Type: " + log.getAction() + ", Details " + log.getDetails() + ", DateTime: " + log.getDateTime());
-        }
 
         return activityLogs.stream()
                 .map(log -> mapper.map(log, ActivityLogDTO.class))
+                .toList();
+    }
+
+    @Override
+    public List<WorkoutDTO> searchWorkouts(String userId, String searchKey) {
+        return getUserWorkouts(userId).stream()
+                .filter(workout -> workout.getName().toLowerCase().contains(searchKey.toLowerCase()))
                 .toList();
     }
 

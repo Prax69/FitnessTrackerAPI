@@ -3,10 +3,7 @@ package com.FitnessTracker.ServerSide.controller;
 import com.FitnessTracker.ServerSide.DTO.ActivityLogDTO;
 import com.FitnessTracker.ServerSide.DTO.LoginDTO;
 import com.FitnessTracker.ServerSide.DTO.UserDTO;
-import com.FitnessTracker.ServerSide.DTO.WorkoutDTO;
-import com.FitnessTracker.ServerSide.entity.ActivityLog;
 import com.FitnessTracker.ServerSide.entity.User;
-import com.FitnessTracker.ServerSide.entity.Workout;
 import com.FitnessTracker.ServerSide.service.UserService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -38,36 +35,19 @@ public class UserController {
 
     @GetMapping("/{id}")
     public UserDTO getUser(@PathVariable Long id) {
-        logger.info("Fetching user with ID in controller: " + id);
+        logger.info("Fetching user with ID: {}", id);
         return userService.getUserById(id);
-    }
-
-    @GetMapping("/workouts/{userId}")
-    public List<WorkoutDTO> getUserWorkouts(@PathVariable String userId) {
-        return userService.getUserWorkouts(userId);
-    }
-
-    @PostMapping("/workouts/{userId}")
-    public WorkoutDTO addWorkoutToUser(@PathVariable String userId, @RequestBody Workout workout) {
-        logger.info("Adding workout for user ID: " + userId);
-        return userService.addWorkoutToUser(userId, workout);
-    }
-
-    @DeleteMapping("/workouts/{userId}/{workoutId}")
-    public void deleteWorkoutFromUser(@PathVariable String userId, @PathVariable String workoutId) {
-        logger.info("Deleting workout with id in controller: " + workoutId + " for user id: " + userId);
-        userService.deleteWorkout(userId, workoutId);
     }
 
     @DeleteMapping("/{userId}")
     public void deleteUser(@PathVariable String userId) {
-        logger.info("Deleting user with id in controller: " + userId);
+        logger.info("Deleting user with ID: {}", userId);
         userService.deleteUser(userId);
     }
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginDTO loginDTO) {
-        logger.info("Attempting login for email: " + loginDTO.getEmail());
+        logger.info("Attempting login for email: {}", loginDTO.getEmail());
         UserDTO user = userService.findByEmail(loginDTO.getEmail());
         if (user != null && user.getPassword().equals(loginDTO.getPassword())) {
             return ResponseEntity.ok(user);

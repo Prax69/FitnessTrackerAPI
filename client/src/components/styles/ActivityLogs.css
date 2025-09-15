@@ -46,3 +46,37 @@
   color: #666;
   padding: 20px 0;
 }
+
+
+.activity-header {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.sort-btn {
+  background: #f5f5f5;
+  color: #333;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: all 0.2s ease-in-out;
+}
+
+.sort-btn:hover {
+  background: #e6e6e6;
+  transform: scale(1.02);
+}
+
+.scroll-sentinel {
+  height: 1px;
+  margin: 10px auto;
+  text-align: center;
+  color: #666;
+  font-size: 0.85rem;
+}

@@ -2,15 +2,15 @@ package com.FitnessTracker.ServerSide.service;
 
 import com.FitnessTracker.ServerSide.response.DashboardResponse;
 import com.FitnessTracker.ServerSide.DTO.WorkoutDTO;
+import com.FitnessTracker.ServerSide.util.KPIUtils;
+import com.FitnessTracker.ServerSide.util.LogUtils;
+import com.FitnessTracker.ServerSide.util.WorkoutUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
 import java.util.List;
 
 
@@ -24,83 +24,36 @@ public class DashboardServiceImpl implements DashboardService {
 
     @Override
     public List<WorkoutDTO> getRecentWorkouts(String userId, int limit) {
-
-        logger.info("Fetching recent workouts for user ID: " + userId + " with limit: " + limit);
-
+        logger.info("Fetching recent workouts for user ID: {} with limit: {}", userId, limit);
         List<WorkoutDTO> allWorkouts = userService.getUserWorkouts(userId);
-        if (allWorkouts != null && !allWorkouts.isEmpty()) {
-            System.out.println("Inside if of getRecentWorkouts");
-            return allWorkouts.stream()
-                    .sorted((w1, w2) -> w2.getDateAndTime().compareTo(w1.getDateAndTime()))
-                    .limit(limit)
-                    .toList();
-        }
-
-        return new ArrayList<>();
-    }
-
-    private boolean isWorkoutToday(String dateAndTime, LocalDateTime now, DateTimeFormatter formatter) {
-        try {
-            LocalDateTime workoutTime = LocalDateTime.parse(dateAndTime, formatter);
-            return workoutTime.toLocalDate().isEqual(now.toLocalDate());
-        } catch (Exception e) {
-            // log & skip malformed date strings
-            logger.warn("Invalid workout date format: " + dateAndTime, e);
-            return false;
-        }
+        return WorkoutUtils.sortWorkoutsByDateDesc(allWorkouts).stream()
+                .limit(limit)
+                .toList();
     }
 
     public DashboardResponse getDashboardData(String userId, int limit) {
-        List<WorkoutDTO> recentWorkouts = getRecentWorkouts(userId, limit);
-
         List<WorkoutDTO> allWorkouts = userService.getUserWorkouts(userId);
-        LocalDateTime now = LocalDateTime.now();
-        DateTimeFormatter formatter = DateTimeFormatter.ISO_DATE_TIME;
-        List<WorkoutDTO> pastWorkouts = allWorkouts.stream()
-                .filter(workout -> {
-                    try {
-                        LocalDateTime workoutTime = LocalDateTime.parse(workout.getDateAndTime(), formatter);
-                        return workoutTime.isBefore(now);
-                    } catch (Exception e) {
-                        // log & skip malformed date strings
-                        logger.warn("Invalid workout date format: " + workout.getDateAndTime(), e);
-                        return false;
-                    }
-                })
-                .sorted((w1, w2) -> {
-                    LocalDateTime t1 = LocalDateTime.parse(w1.getDateAndTime(), formatter);
-                    LocalDateTime t2 = LocalDateTime.parse(w2.getDateAndTime(), formatter);
-                    return t2.compareTo(t1);
-                })
-                .limit(limit)
-                .toList();
+        List<WorkoutDTO> pastWorkouts = WorkoutUtils.sortWorkoutsByDateDesc(
+                WorkoutUtils.filterPastWorkouts(allWorkouts)
+        ).stream().limit(limit).toList();
 
-        int totalCalories = pastWorkouts.stream()
-                .filter(workout -> isWorkoutToday(workout.getDateAndTime(), now, formatter))
-                .mapToInt(WorkoutDTO::getCaloriesBurned)
-                .sum();
+        int totalCalories = KPIUtils.calculateTotalCalories(pastWorkouts);
+        int totalActiveTime = KPIUtils.calculateTotalActiveMinutes(pastWorkouts);
+        int totalExercises = KPIUtils.countExercises(pastWorkouts);
 
-        int totalActiveTime = pastWorkouts.stream()
-                .filter(workout -> isWorkoutToday(workout.getDateAndTime(), now, formatter))
-                .mapToInt(WorkoutDTO::getDuration)
-                .sum();
+        return new DashboardResponse(pastWorkouts, totalCalories, totalActiveTime, totalExercises);
+    }
 
-        int totalExercises = pastWorkouts.size();
-//        System.out.println(now);
-
-        return new DashboardResponse(recentWorkouts, totalCalories, totalActiveTime, totalExercises);
+    public List<WorkoutDTO> searchWorkouts(String userId, String searchKey) {
+        return userService.searchWorkouts(userId, searchKey);
     }
 
     @Scheduled(fixedRate = 60000)
     public void calculateKPIs() {
         List<String> userIds = userService.getAllUserIds();
-
         for (String userId : userIds) {
             DashboardResponse dashboardData = getDashboardData(userId, 5);
-            logger.info("KPIs for user ID: " + userId +
-                    " | Total Calories: " + dashboardData.getTotalCalories() +
-                    " | Total Active Time: " + dashboardData.getTotalActiveTime() +
-                    " | Total Exercises: " + dashboardData.getTotalExercises());
+            LogUtils.logDashboardKPI(logger, userId, dashboardData);
         }
     }
 }
