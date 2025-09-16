@@ -193,3 +193,10 @@
   border-radius: 6px;
   cursor: pointer;
 }
+
+
+.search-sort-container {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}

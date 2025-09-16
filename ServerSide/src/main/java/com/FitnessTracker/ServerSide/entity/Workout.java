@@ -1,6 +1,7 @@
 package com.FitnessTracker.ServerSide.entity;
 
 import com.amazonaws.services.dynamodbv2.datamodeling.DynamoDBHashKey;
+import com.amazonaws.services.dynamodbv2.datamodeling.DynamoDBIndexHashKey;
 import com.amazonaws.services.dynamodbv2.datamodeling.DynamoDBTable;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -18,7 +19,12 @@ public class Workout {
     private String description;
     private int numberOfExercises;
 
-    private String  dateAndTime;
+    private String dateAndTime;
 
     private String userId;
+
+    @DynamoDBIndexHashKey(globalSecondaryIndexName = "UserIdIndex", attributeName = "userId")
+    public String getUserId() {
+        return userId;
+    }
 }

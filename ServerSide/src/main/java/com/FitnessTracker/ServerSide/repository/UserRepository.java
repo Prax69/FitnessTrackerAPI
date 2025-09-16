@@ -5,12 +5,14 @@ import com.amazonaws.services.dynamodbv2.datamodeling.DynamoDBMapper;
 import com.amazonaws.services.dynamodbv2.datamodeling.DynamoDBQueryExpression;
 import com.amazonaws.services.dynamodbv2.datamodeling.DynamoDBScanExpression;
 import com.amazonaws.services.dynamodbv2.datamodeling.PaginatedScanList;
+import com.amazonaws.services.dynamodbv2.model.AttributeValue;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Repository;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Repository
@@ -67,17 +69,23 @@ public class UserRepository {
     }
 
     public User findByEmail(String email) {
-        DynamoDBScanExpression scanExp = new DynamoDBScanExpression();
-        PaginatedScanList<User> result = dynamoDBMapper.scan(User.class, scanExp);
+        logger.info("Querying for user with email: {}", email);
 
-        logger.info("Scanning for user with email: " + email);
+        DynamoDBQueryExpression<User> queryExpression = new DynamoDBQueryExpression<User>()
+                .withIndexName("EmailIndex")
+                .withConsistentRead(false) // GSI requires eventual consistency
+                .withKeyConditionExpression("email = :e")
+                .withExpressionAttributeValues(
+                        Map.of(":e", new AttributeValue().withS(email))
+                );
 
-        for (User user : result) {
-            if (user.getEmail().equals(email)) {
-                return user;
-            }
+        List<User> result = dynamoDBMapper.query(User.class, queryExpression);
+
+        if (!result.isEmpty()) {
+            return result.get(0);
         }
-        logger.info("No user found with email: " + email);
+
+        logger.info("No user found with email: {}", email);
         return null;
     }
 }

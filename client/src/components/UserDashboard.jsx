@@ -1,11 +1,12 @@
 import { useParams } from "react-router-dom";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import Modal from "./Modal";
 import "./styles/UserDashboard.css";
 
 import { useUser } from "../hooks/useUser";
 import { useDashboardData } from "../hooks/useDashboardData";
 import { useWorkoutActions } from "../hooks/useWorkoutActions";
+import ConfirmDeleteModal from "./ConfirmDeleteModal";
 
 const workoutFields = [
     { key: "name", placeholder: "Workout Name", required: true },
@@ -21,10 +22,8 @@ function UserDashboard() {
     const user = useUser(userId);
     const { dashboardData, fetchDashboard, timeLeft } = useDashboardData(userId);
     const { addWorkout, deleteWorkout } = useWorkoutActions(userId, fetchDashboard);
-
     const [showModal, setShowModal] = useState(false);
     const [confirmDeleteModal, setConfirmDeleteModal] = useState({ isOpen: false, workoutId: null });
-
     const [formData, setFormData] = useState({
         workoutId: "",
         name: "",
@@ -34,6 +33,20 @@ function UserDashboard() {
         numberOfExercises: "",
         dateAndTime: "",
     });
+
+    const [searchQuery, setSearchQuery] = useState("");
+    const [sortOrder, setSortOrder] = useState("desc");
+
+    const filteredAndSortedWorkouts = useMemo(() => {
+        if (!dashboardData?.recentWorkouts) return [];
+        return dashboardData.recentWorkouts
+            .filter((w) => w.name.toLowerCase().includes(searchQuery.toLowerCase()))
+            .sort((a, b) => {
+                const tA = new Date(a.dateAndTime).getTime();
+                const tB = new Date(b.dateAndTime).getTime();
+                return sortOrder === "asc" ? tA - tB : tB - tA;
+            });
+    }, [dashboardData, searchQuery, sortOrder]);
 
     const handleChange = (field, value) => {
         setFormData((prev) => ({ ...prev, [field]: value }));
@@ -64,7 +77,9 @@ function UserDashboard() {
         setConfirmDeleteModal({ isOpen: false, workoutId: null });
     };
 
-    if (!dashboardData) return <p>Loading...</p>;
+    if (!dashboardData) {
+        return <p>Loading...</p>;
+    }
 
     return (
         <div className="dashboard">
@@ -86,26 +101,50 @@ function UserDashboard() {
             </div>
 
             <h3 className="section-title">Recent Workouts</h3>
+
+            <div className="search-sort-container">
+                <input
+                    type="text"
+                    placeholder="Search workouts by name"
+                    className="search-bar"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                />
+                <button
+                    className="sort-btn"
+                    onClick={() => setSortOrder((prev) => (prev === "asc" ? "desc" : "asc"))}
+                >
+                    {sortOrder === "asc" ? "⬆ Sort Asc" : "⬇ Sort Desc"}
+                </button>
+            </div>
+
             <div className="workout-list">
-                {dashboardData.recentWorkouts.map((w, i) => (
-                    <div key={i} className="workout-item">
-                        <span>{w.name}</span>
-                        <span>
-                            {new Date(w.dateAndTime).toLocaleString("en-US", {
-                                weekday: "short",
-                                month: "short",
-                                day: "numeric",
-                                hour: "2-digit",
-                                minute: "2-digit",
-                                hour12: true,
-                            })}
-                        </span>
-                        <span className="workout-duration">{w.duration} mins</span>
-                        <button className="delete-btn" onClick={() => handleDeleteClick(w.workoutId)}>
-                            Delete
-                        </button>
-                    </div>
-                ))}
+                {filteredAndSortedWorkouts.length > 0 ? (
+                    filteredAndSortedWorkouts.map((w) => (
+                        <div key={w.workoutId} className="workout-item">
+                            <span>{w.name}</span>
+                            <span>
+                                {new Date(w.dateAndTime).toLocaleString("en-US", {
+                                    weekday: "short",
+                                    month: "short",
+                                    day: "numeric",
+                                    hour: "2-digit",
+                                    minute: "2-digit",
+                                    hour12: true,
+                                })}
+                            </span>
+                            <span className="workout-duration">{w.duration} mins</span>
+                            <button
+                                className="delete-btn"
+                                onClick={() => handleDeleteClick(w.workoutId)}
+                            >
+                                Delete
+                            </button>
+                        </div>
+                    ))
+                ) : (
+                    <p className="no-results">No workouts found for "{searchQuery}"</p>
+                )}
             </div>
 
             <button className="add-btn" onClick={() => setShowModal(true)}>
@@ -127,22 +166,13 @@ function UserDashboard() {
                 />
             )}
 
-            
-            {confirmDeleteModal.isOpen && (
-                <div className="confirmation-modal">
-                    <div className="confirmation-box">
-                        <h3>Are you sure you want to delete this workout?</h3>
-                        <div className="confirmation-actions">
-                            <button className="cancel-btn" onClick={() => setConfirmDeleteModal({ isOpen: false, workoutId: null })}>
-                                Cancel
-                            </button>
-                            <button className="confirm-btn" onClick={confirmDelete}>
-                                Yes, Delete
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
+            <ConfirmDeleteModal
+                isOpen={confirmDeleteModal.isOpen}
+                onClose={() =>
+                    setConfirmDeleteModal({ isOpen: false, workoutId: null })
+                }
+                onConfirm={confirmDelete}
+            />
         </div>
     );
 }

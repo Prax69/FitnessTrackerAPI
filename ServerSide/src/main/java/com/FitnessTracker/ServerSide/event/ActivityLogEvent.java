@@ -19,5 +19,4 @@ public class ActivityLogEvent extends ApplicationEvent {
         this.action = action;
         this.details = details;
     }
-
 }

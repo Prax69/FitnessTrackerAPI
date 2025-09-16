@@ -27,8 +27,8 @@ function Navbar() {
                     )}
                     {user && (
                         <>
-                            <NavLink to="/" className="nav-link">Home</NavLink>
-                            <span className="separator">|</span>
+                            {/* <NavLink to="/" className="nav-link">Home</NavLink>
+                            <span className="separator">|</span> */}
 
                             <NavLink to={`/dashboard/${user.userId}`} className="nav-link">
                                 Dashboard

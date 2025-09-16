@@ -3,7 +3,7 @@ import axios from "axios";
 export const useWorkoutActions = (userId, fetchDashboard) => {
     const addWorkout = (formData, onSuccess, onError) => {
         axios
-            .post(`/api/users/workouts/${userId}`, formData)
+            .post(`/api/workouts/${userId}`, formData)
             .then(() => {
                 fetchDashboard();
                 onSuccess?.();
@@ -16,7 +16,7 @@ export const useWorkoutActions = (userId, fetchDashboard) => {
 
     const deleteWorkout = (workoutId) => {
         axios
-            .delete(`/api/users/workouts/${userId}/${workoutId}`)
+            .delete(`/api/workouts/${userId}/${workoutId}`)
             .then(() => fetchDashboard())
             .catch((err) => console.error("Error deleting workout:", err));
     };
