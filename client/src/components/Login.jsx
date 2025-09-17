@@ -1,5 +1,5 @@
 import axios from "axios";
-import React, { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { login } from "../store/authSlice";
@@ -7,14 +7,22 @@ import "./styles/Login.css";
 
 function Login() {
     const [formData, setFormData] = useState({ email: "", password: "" });
+    const [error, setError] = useState("");
+    const [type, setType] = useState("password");
 
     const navigate = useNavigate();
     const dispatch = useDispatch();
     const user = useSelector((state) => state.auth.user);
 
-    if (user !== null) {
-        navigate(`/dashboard/${user.userId}`);
-    }
+    useEffect(() => {
+        if (user) {
+            navigate(`/dashboard/${user.userId}`);
+        }
+    }, [user, navigate]);
+
+    const handleToggle = () => {
+        setType(prev => prev === "password" ? "text" : "password");
+    };
 
     const handleSubmit = (e) => {
         e.preventDefault();
@@ -25,7 +33,7 @@ function Login() {
                 navigate(`/dashboard/${res.data.userId}`);
             })
             .catch((err) => {
-                console.error("Login failed:", err);
+                setError(err.response?.data?.message || "Login failed. Please try again.");
             });
     };
 
@@ -40,16 +48,24 @@ function Login() {
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     required
                 />
-                <input
-                    type="password"
-                    placeholder="Password"
-                    value={formData.password}
-                    onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                    required
-                />
+                <div className="password-wrapper">
+                    <input
+                        type={type}
+                        placeholder="Password"
+                        value={formData.password}
+                        onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                        required
+                    />
+                    <button type="button" className="toggle-btn" onClick={handleToggle}>
+                        {type === "password" ? "Show" : "Hide"}
+                    </button>
+                </div>
+
                 <button type="submit">Login</button>
             </form>
+            {error && <p className="error-message">{error}</p>}
         </div>
     );
 }
+
 export default Login;

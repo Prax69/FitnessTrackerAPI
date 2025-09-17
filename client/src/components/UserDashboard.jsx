@@ -33,7 +33,6 @@ function UserDashboard() {
         numberOfExercises: "",
         dateAndTime: "",
     });
-
     const [searchQuery, setSearchQuery] = useState("");
     const [sortOrder, setSortOrder] = useState("desc");
 
@@ -119,7 +118,7 @@ function UserDashboard() {
             </div>
 
             <div className="workout-list">
-                {filteredAndSortedWorkouts.length > 0 ? (
+                {(filteredAndSortedWorkouts.length > 0) ? (
                     filteredAndSortedWorkouts.map((w) => (
                         <div key={w.workoutId} className="workout-item">
                             <span>{w.name}</span>
@@ -142,8 +141,8 @@ function UserDashboard() {
                             </button>
                         </div>
                     ))
-                ) : (
-                    <p className="no-results">No workouts found for "{searchQuery}"</p>
+                ) : (searchQuery != "") ? <p>No workouts found for "{searchQuery}"</p> : (
+                    <p className="no-results">No workouts found</p>
                 )}
             </div>
 
@@ -176,5 +175,4 @@ function UserDashboard() {
         </div>
     );
 }
-
 export default UserDashboard;

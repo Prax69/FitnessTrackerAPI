@@ -7,7 +7,7 @@ import "./styles/Register.css";
 const Register = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-
+  const [error, setError] = useState("");
   const initForm = { userId: 0, username: "", email: "", password: "" };
   const [formData, setFormData] = useState(initForm);
 
@@ -18,18 +18,20 @@ const Register = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      await dispatch(addUser(formData));
-      await dispatch(fetchUsers());
+      await dispatch(addUser(formData)).unwrap();
+      await dispatch(fetchUsers()).unwrap();
       setFormData(initForm);
       navigate("/login");
     } catch (err) {
-      console.error("Error registering user:", err);
+      setError(err.response?.data?.message || "Register failed. Please try again.");
+      setFormData(initForm);
     }
   };
 
   return (
     <div className="register-container">
       <h2>Create a New Account</h2>
+      {error && <p className="error-message">{error}</p>}
       <form onSubmit={handleSubmit} className="register-form">
         <input
           type="number"

@@ -49,6 +49,13 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public UserDTO createUser(User user) {
+
+        Boolean isNewUser = ObjectUtils.isNull(user.getUserId());
+        System.out.println(isNewUser);
+        if(!isNewUser){
+            throw new RuntimeException("User ID should not be provided for new users!");
+        }
+
         if (ObjectUtils.isNull(user.getUserId())) {
             logger.info("Creating new user with generated ID");
             user.setUserId(UUID.randomUUID().toString());

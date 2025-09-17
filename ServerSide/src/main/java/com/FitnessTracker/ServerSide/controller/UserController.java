@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -30,7 +31,12 @@ public class UserController {
 
     @PostMapping
     public UserDTO createUser(@RequestBody User user) {
-        return userService.createUser(user);
+        UserDTO userDTO = userService.createUser(user);
+        if (user == null) {
+            logger.warn("User creation failed: User ID already exists");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "User ID already exists");
+        }
+        return userDTO;
     }
 
     @GetMapping("/{id}")

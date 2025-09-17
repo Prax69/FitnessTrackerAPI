@@ -8,8 +8,15 @@ export const fetchUsers = createAsyncThunk("users/fetchUsers", async () => {
 });
 
 export const addUser = createAsyncThunk("users/addUser", async (newUser) => {
-  await axios.post("/api/users", newUser);
-  return newUser; 
+  await axios.post("/api/users", newUser)
+    .then(res => {
+      if (res.data == "") throw new Error('Failed to add user');
+      newUser = res.data;
+    }).catch(err => {
+      console.log(err);
+      throw err;
+    });
+  return newUser;
 });
 
 export const deleteUser = createAsyncThunk("users/deleteUser", async (userId) => {
@@ -22,7 +29,7 @@ const userSlice = createSlice({
   initialState: {
     list: [],
     loading: false,
-    showAddModal: false, 
+    showAddModal: false,
   },
   reducers: {
     openAddModal: (state) => {

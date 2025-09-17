@@ -1,7 +1,7 @@
-import React from "react";
 import "./styles/Modal.css";
 
-function Modal({ isOpen, onClose, title, fields, formData, onChange, onSubmit }) {
+function Modal({ isOpen, onClose, title, fields, formData, onChange,
+    onSubmit }) {
     if (!isOpen) return null;
 
     return (
